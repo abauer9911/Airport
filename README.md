@@ -1,4 +1,4 @@
-# Airport Route Explorer - Week 1
+# Airport Route Explorer
 
 Token: A01
 Origin airport: LAX
