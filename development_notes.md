@@ -60,3 +60,27 @@ Test: Checked the menu options, invalid input, and normal exit.
 The assigned query LAX to ATL returned LAX -> EWR -> ATL with
 two flights. BFS and DFS from LAX each reached 32 airports,
 including LAX. Compared their orders with the trace. 
+
+
+## 12/4/2026
+### Binary Min-Heap
+
+Change: Added a vector-backed binary min-heap with insertion,
+minimum removal, and an empty check. Entries are ordered by
+distance, then airport code.
+
+Test: Confirmed removal order, alphabetical ties, duplicate airport
+entries, reuse after becoming empty, and safe handling of an
+empty removal.
+
+## 12/5/2026
+### Dijkstra and Menu Integration
+
+Change: Added Dijkstra's algorithm, least-distance route display,
+and menu option 7. Added alphabetical flight ordering and checks
+for outdated heap entries.
+
+Test: CDE to KLM returned CDE -> DEF -> GHJ -> HJK -> KLM,
+distance 16, and 4 flights. Also confirmed unreachable and
+same-airport results, repeated searches, and a valid query after
+an invalid airport in the same run.

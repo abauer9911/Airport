@@ -253,3 +253,108 @@ Flights: 2
 
 Result: The route used two flights. BFS and DFS from LAX each
 reached 32 airports, including LAX, and matched the hand-traced orders.
+
+
+## Week 3 Tests - Final Section Tests
+
+### Test 18
+
+Dataset or graph: Standalone heap test.
+
+Input or operation:
+Inserted FGH at distance 10, BCD at 4, ABC at 10, DEF at 3,
+and a second FGH entry at 2. Removed all entries, reused the heap
+with KLM at 7, and attempted removal from an empty heap.
+
+Expected:
+- Removal order: FGH 2, DEF 3, BCD 4, ABC 10, FGH 10.
+- ABC comes before FGH when their distances are both 10.
+- Reusing the heap returns KLM at distance 7.
+- Empty removal produces an error.
+
+Actual: All results matched the expected behavior.
+
+Status: PASS
+
+## Test 19 — Fewest-Flight and Least-Distance Routes
+
+Dataset: small_test.csv.
+Input: CDE to KLM, using menu options 4 and 7.
+
+Expected:
+- Fewest-flight route: CDE -> JKL -> KLM, with 2 flights.
+  Its distance is 9 + 8 = 17.
+- Least-distance route: CDE -> DEF -> GHJ -> HJK -> KLM,
+  with total distance 16 and 4 flights.
+
+Actual:
+- Option 4 displayed CDE -> JKL -> KLM and 2 flights.
+- Option 7 displayed CDE -> DEF -> GHJ -> HJK -> KLM,
+  total distance 16, and 4 flights.
+
+Status: PASS
+
+## Test 20 — Unreachable Destination
+
+Dataset: small_test.csv.
+Input: Menu option 7, source CDE, destination EFG.
+
+Expected: NO ROUTE.
+
+Actual: The program displayed NO ROUTE and returned to the menu.
+
+Status: PASS
+
+## Test 21 — Same Source and Destination
+
+Dataset: small_test.csv.
+Input: Menu option 7, source CDE, destination CDE.
+
+Expected: Route CDE, total distance 0, and 0 flights.
+
+Actual: The program displayed CDE, total distance 0, and 0 flights.
+
+Status: PASS
+
+## Test 22 — Invalid Airport Followed by a Valid Query
+
+Dataset: small_test.csv.
+Input: In the same run, used option 7 for ZZZ to KLM,
+then used option 7 again for CDE to KLM.
+
+Expected:
+- The first query reports Unknown airport: ZZZ.
+- The program continues accepting input.
+- The second query returns the least-distance route with
+  total distance 16 and 4 flights.
+
+Actual: The invalid airport was reported, and the following
+valid query returned the expected route, distance, and flight count.
+
+Status: PASS
+
+## Test 23 — Ranking Tie
+
+Dataset: small_test.csv.
+Input: Connection ranking from the completed Week 2 ranking test,
+available through menu option 5.
+
+Expected: CDE, DEF, FGH, GHJ, and HJK each have 4 total connections.
+Their order must be CDE, DEF, FGH, GHJ, HJK.
+
+Actual: The ranking showed all five airports with totals of 4
+in the expected alphabetical order.
+
+Status: PASS
+
+## Test 24 — Repeated Dijkstra Searches
+
+Dataset: small_test.csv.
+Input: Called Dijkstra twice for CDE to KLM in the temporary test.
+
+Expected: Both searches return a total distance of 16.
+
+Actual: Both searches returned 16, confirming that each search
+starts with fresh state.
+
+Status: PASS

@@ -1,7 +1,7 @@
 # Airport Route Explorer
 
-Token: A01
-Origin airport: LAX
+Token: A01;
+Origin airport: LAX;
 Destination airport: ATL
 
 
@@ -19,6 +19,7 @@ The program supports:
 - Depth-first search (DFS).
 - Finding a route with the fewest flights.
 - Ranking airports by their total inbound and outbound flights.
+- Finding a route with the lowest total distance using Dijkstra's algorithm.
 
 
 
@@ -31,6 +32,9 @@ g++ -std=c++17 -Wall -Wextra main.cpp -o airport_project
 
 
 ## Run
+
+**The supplied datasets are not included in the final ZIP (as requested in assignment instructions). Place airports.csv and small_test.csv in the project folder before running the commands below.**
+
 
 For the small dataset:
 
@@ -51,6 +55,7 @@ Users chooses between the following options:
 4. Find route with fewest flights
 5. Rank airport connections
 6. Show airport and flight counts
+7. Find route with lowest total distance
 0. Quit
 
 
@@ -102,6 +107,31 @@ The number of flights is the number of airports in the route minus one.
 LAX -> EWR -> ATL
 Flights: 2
 
+
+## Least-Distance Routes and Min-Heap
+
+Dijkstra's algorithm uses each flight's distance as its weight.
+It displays the route, total distance, and number of flights.
+
+The program uses a custom binary min-heap backed by a vector.
+Entries are ordered by total distance, then airport code (ascending) when distances are equal.
+
+Outgoing flights are processed in ascending order by destination code.
+A parent is updated only when a strictly shorted distance is found.
+
+The heap allows multiple entries for the same airport. An entry is skipped if its distance no longer matches the best known distance. The search stops when the distance is removed as a current, non-outdated minimum entry.
+
+Each query starts with fresh distances and parents.
+An unreachable destination displays `NO ROUTE`.
+A same-airport route has zero distance and zero flights.
+Invalid airport codes are reported without ending the program.
+
+For the final trace query, CDE to KLM:
+- Starting airport: CDE
+- Destination airport: KLM
+- Least distance route: CDE -> DEF -> GHJ -> HJK -> KLM
+- Total distance: 16
+- Flights: 4
 
 ## DFS
 
@@ -159,6 +189,14 @@ Expected dataset counts:
 See tests.md for test details and results.
 
 
+Final-section tests also covered heap ordering and reuse,
+distance ties, least-distance routes, unreachable destinations,
+same-airport queries, invalid input followed by a valid query,
+and repeated Dijkstra searches.
+
+See Tests 18–24 in tests.md for the final-section test records.
+
+
 
 ## Testing Still To Complete
 
@@ -179,3 +217,6 @@ The header must match the specified column names and order exactly.
 Escaped quotation marks adn embedded newlines not supported.
 
 The custon queue keeps removed entries in its vector until the queue is destroyed. BFS creates a new queue for each search
+
+Dijkstra uses positive flight distances from the CSV input.
+Older heap entries remain until removed and are skipped when outdated.

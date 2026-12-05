@@ -36,6 +36,113 @@ struct AirportCount {
 };
 
 
+// entry waiting to be done by Dijkstra
+struct HeapEntry {
+    int airport_index;
+    std::string code;
+    long long distance;
+};
+
+
+//store best distances and parent links
+struct DijkstraResult {
+    std::vector<long long> distance;
+    std::vector<int> parent;
+};
+
+
+// return true when 'a' should come before 'b' in heap
+bool heap_before(const HeapEntry& a, const HeapEntry& b) {
+    if (a.distance != b.distance) {
+        return a.distance < b.distance;
+    }
+
+    // for equal dist. use alphabetical code order
+    return a.code < b.code;
+}
+
+class AirportMinHeap {
+public:
+    bool empty() const {
+        return entries.empty();
+    }
+
+    // add entry and move upwards as needed
+    void insert(const HeapEntry& entry) {
+        entries.push_back(entry);
+
+        int index = static_cast<int>(entries.size()) - 1;
+
+        while (index > 0) {
+            int parent = (index - 1) / 2;
+
+            //stop if entry already belongs to parent
+            if (!heap_before(entries[index], entries[parent])) {
+                break;
+            }
+
+            //swap entry with parent
+            HeapEntry temp = entries[parent];
+            entries[parent] = entries[index];
+            entries[index] = temp;
+
+            index = parent;
+        }
+    }
+
+    //remove and return smallest
+    HeapEntry remove_min() {
+        if (empty()) {
+            throw std::runtime_error("Cannot remove from an empty heap.");
+        }
+
+        //save root so can return to it
+        HeapEntry minimum = entries[0];
+
+        //move last entry to root, remove last position
+        entries[0] = entries.back();
+        entries.pop_back();
+
+        int index = 0;
+        int heap_size = static_cast<int>(entries.size());
+
+        //move replacement root down as needed
+        while (index < heap_size) {
+            int left = 2 * index + 1;
+            int right = 2 * index + 2;
+            int smallest = index;
+
+            //compare with left child if exists
+            if (left < heap_size && heap_before(entries[left], entries[smallest])) {
+                smallest = left;
+            }
+
+            //compare with right child if exists
+            if (right < heap_size && heap_before(entries[right], entries[smallest])) {
+                smallest = right;
+            }
+
+            //stop if current entry already belongs there
+            if (smallest == index) {
+                break;
+            }
+
+            //swap with child that should come first
+            HeapEntry temp = entries[index];
+            entries[index] = entries[smallest];
+            entries[smallest] = temp;
+
+            index = smallest;
+        }
+
+        return minimum;
+    }
+
+private:
+    std::vector<HeapEntry> entries;
+};
+
+
 // FIFO queue
 class AirportQueue {
 public:
@@ -179,6 +286,108 @@ std::vector<int> sorted_neighbors(const Graph& graph, int airport_index) {
 
 
 
+//return positions in airport's outgoing list
+//sorted by dest. code
+std::vector<int> sorted_flight_indices(const Graph& graph, int airport_index) {
+    const std::vector<Flight>& flights = graph.airports[airport_index].outgoing;
+
+    std::vector<int> indices;
+
+    //include every outgoing flight
+    for (int i = 0; i < static_cast<int>(flights.size()); i++) {
+        indices.push_back(i);
+    }
+
+    //insertion sort by dest. code
+    for (int i = 1; i < static_cast<int>(indices.size()); i++) {
+        int current = indices[i];
+        int j = i - 1;
+
+        while (j >= 0 && flights[indices[j]].destination > flights[current].destination) {
+            indices[j + 1] = indices[j];
+            j--;
+        }
+
+        indices[j + 1] = current;
+    }
+
+    return indices;
+}
+
+
+
+
+//find least distance from source to dest
+//stop when dest is removed as current min
+DijkstraResult dijkstra(const Graph& graph, int source_index, int destination_index) {
+    DijkstraResult result;
+    int airport_count = static_cast<int>(graph.airports.size());
+
+    //search begins with new distances and parents
+    result.distance.resize(airport_count, -1);
+    result.parent.resize(airport_count, -1);
+
+    //check both indices before accessing them
+    if (source_index < 0 || source_index >= airport_count || destination_index < 0 || destination_index >= airport_count) {
+        std::cout << "Invalid Airport.\n";
+        return result;
+    }
+
+    AirportMinHeap heap;
+
+    //reaching source is zero dist
+    result.distance[source_index] = 0;
+
+    heap.insert({
+        source_index, 
+        graph.airports[source_index].code, 
+        0
+    });
+
+    while (!heap.empty()) {
+        HeapEntry entry = heap.remove_min();
+        int current = entry.airport_index;
+
+        //skip old entry if shorter distance found later
+        if (entry.distance != result.distance[current]) {
+            continue;
+        }
+
+        // shortest dist is settled, don't go further
+        if (current == destination_index) {
+            break;
+        }
+
+        std::vector<int> flight_indices = sorted_flight_indices(graph, current);
+
+        for (int flight_index : flight_indices) {
+            const Flight& flight = graph.airports[current].outgoing[flight_index];
+
+            int neighbor = find_airport(graph, flight.destination);
+
+            long long possible = result.distance[current] + flight.distance;
+
+            //update only for a first route or shorter route
+            if (result.distance[neighbor] == -1 || possible < result.distance[neighbor]) {
+                result.distance[neighbor] = possible;
+                result.parent[neighbor] = current;
+
+                heap.insert({
+                    neighbor, 
+                    graph.airports[neighbor].code, 
+                    possible
+                });
+            }
+        }
+
+    }
+
+    return result;
+}
+
+
+
+
 
 // visit airports that can be reached in BFS dequeue order
 // record airport that 1st discovered each neighbor
@@ -234,7 +443,7 @@ std::vector<int> fewest_flight_route(const Graph& graph, int source_index, int d
     std::vector<int> route;
     int airport_count = static_cast<int>(graph.airports.size());
 
-    //check both indicies before accessing graph
+    //check both indices before accessing graph
     if (source_index < 0 || source_index >= airport_count ||
         destination_index < 0 || destination_index >= airport_count) {
             
@@ -638,6 +847,65 @@ void show_outgoing(const Graph& graph, const std::string& code) {
 
 
 
+//Display the route with lowest total dist
+void show_least_distance_route(const Graph& graph, const std::string& source_code, const std::string& destination_code) {
+    int source_index = find_airport(graph, source_code);
+    int destination_index = find_airport(graph, destination_code);
+
+    //report unknown codes without ending
+    if (source_index == -1) {
+        std::cout << "Unknown airport: " << source_code << std::endl;
+        return;
+    }
+
+    if (destination_index == -1) {
+        std::cout << "Unknown airport: " << destination_code << std::endl;
+        return;
+    }
+
+
+    DijkstraResult result = dijkstra(graph, source_index, destination_index);
+
+    //distance of -1 means destination not reached
+    if (result.distance[destination_index] == -1) {
+        std::cout << "NO ROUTE\n";
+        return;
+    }
+
+    //follow parent links backwards from dest to source
+    std::vector<int> backward;
+    int current = destination_index;
+
+    while (current != -1) {
+        backward.push_back(current);
+        current = result.parent[current];
+    }
+
+    //reverse indices into source to dest order
+    std::vector<int> route;
+
+    for (int i = static_cast<int>(backward.size()) - 1; i >= 0; i--) {
+        route.push_back(backward[i]);
+    }
+
+    std::cout << "Least distance route: ";
+
+    for (int i = 0; i < static_cast<int>(route.size()); i++) {
+        if (i > 0) {
+            std::cout << " -> ";
+        }
+
+        std::cout << graph.airports[route[i]].code;
+    }
+
+    std::cout << '\n';
+
+    std::cout << "Total distance: " << result.distance[destination_index] << std::endl;
+
+    int flight_count = static_cast<int>(route.size()) - 1;
+
+    std::cout << "Flights: " << flight_count << std::endl;
+}
 
 
 
@@ -657,9 +925,8 @@ void show_outgoing(const Graph& graph, const std::string& code) {
 
 
 
-// TODO: implement the declared operations, add input/output, and test.
-// Follow the Week 2 quiz for ordering, ties, invalid codes, and edge cases.
-// A parent sentinel such as -1 should mean "no parent"; document your choice.
+
+
 
 
 
@@ -715,6 +982,7 @@ int main(int argc, char* argv[]) {
             std::cout << "4. Find route with fewest flights\n";
             std::cout << "5. Rank airport connections\n";
             std::cout << "6. Show airport and flight counts\n";
+            std::cout << "7. Find Route with lowest total distance\n";
             std::cout << "0. Quit\n";
             std::cout << "Choose an option: ";
 
@@ -805,8 +1073,24 @@ int main(int argc, char* argv[]) {
                 std::cout << "Flights: "
                           << graph.flight_count << '\n';
 
+            } else if (choice == "7") {
+                std::string source_code;
+                std::string destination_code;
+
+                std::cout << "Starting airport: ";
+                if (!(std::cin >> source_code)) {
+                    break;
+                }
+
+                std::cout << "Destination airport: ";
+                if (!(std::cin >> destination_code)) {
+                    break;
+                }
+
+                show_least_distance_route(graph, source_code, destination_code);
+                
             } else {
-                std::cout << "Invalid option. Choose 0 through 6.\n";
+                std::cout << "Invalid option. Choose 0 through 7.\n";
             }
         }
     } catch (const std::exception& error) {
